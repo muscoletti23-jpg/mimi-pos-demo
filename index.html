@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MiMi POS — Cassa Bar, Pasticceria & Pizzeria</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; user-select: none; }
+    body { background-color: #090d16; overflow: hidden; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.5); border-radius: 9999px; }
+    .btn-touch:active { transform: scale(0.96); }
+    .gold-glow { box-shadow: 0 0 18px rgba(245, 158, 11, 0.18); }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col text-slate-100">
+
+  <!-- AREA OPERATIVA PRINCIPALE -->
+  <div class="flex-1 flex gap-2 p-2 min-h-0">
+
+    <!-- COLONNA SINISTRA + CENTRALE -->
+    <div class="flex-1 flex flex-col gap-2 min-w-0">
+
+      <!-- PARTE SUPERIORE: CONTO CLIENTE (Sinistra) + TASTIERINO NUMERICO (Centro) -->
+      <div class="h-[44%] flex gap-2 min-h-0">
+
+        <!-- RIQUADRO CONTO CLIENTE CON BRANDING MiMi -->
+        <div class="w-[58%] flex flex-col bg-slate-900/95 border border-amber-500/40 rounded-2xl shadow-xl overflow-hidden gold-glow">
+          <!-- Header Conto con Logo MiMi -->
+          <div class="bg-gradient-to-r from-neutral-950 via-neutral-900 to-neutral-950 px-3 py-1.5 flex items-center justify-between border-b border-amber-500/30">
+            <div class="flex items-center gap-2.5">
+              <img src="MIMI.jpg" alt="Logo MiMi" class="h-9 w-9 object-contain rounded-lg border border-amber-400/50 bg-black p-0.5" />
+              <div>
+                <div class="text-xs font-black tracking-widest text-amber-400 uppercase">MiMi • Punto Cassa</div>
+                <div id="order-badge" class="text-[11px] font-bold text-slate-300">SCONTRINO BANCO</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="keypad-indicator" class="hidden bg-amber-500/20 border border-amber-400 text-amber-300 font-mono text-xs font-bold px-2.5 py-1 rounded-lg"></span>
+              <button onclick="openTablesModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold px-2.5 py-1.5 rounded-lg text-amber-300 btn-touch">
+                CAMBIA TAVOLO / ASPORTO
+              </button>
+            </div>
+          </div>
+
+          <!-- Intestazione Tabella Righe -->
+          <div class="grid grid-cols-12 bg-slate-800/90 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300/90 border-b border-slate-700">
+            <div class="col-span-2">Qtà</div>
+            <div class="col-span-5">Descrizione</div>
+            <div class="col-span-2 text-right">Prezzo</div>
+            <div class="col-span-1 text-right">Sc.</div>
+            <div class="col-span-2 text-right">Totale</div>
+          </div>
+
+          <!-- Lista Righe Scontrino -->
+          <div id="cart-list" class="flex-1 overflow-y-auto divide-y divide-slate-800/80 bg-slate-950/60"></div>
+
+          <!-- Barra Inferiore Conto (Tipo Conto + Sconto Applicato) -->
+          <div class="bg-black px-3.5 py-1.5 flex items-center justify-between border-t border-amber-500/40">
+            <span id="footer-order-label" class="font-black text-xs uppercase tracking-wider text-amber-400">
+              VENDITA DIRETTA AL BANCO
+            </span>
+            <span class="text-xs font-bold text-slate-300">
+              Sconto applicato: <strong id="discount-display" class="text-rose-400 font-mono text-sm">€ 0,00</strong>
+            </span>
+          </div>
+        </div>
+
+        <!-- RIQUADRO CENTRALE: TASTIERINO NUMERICO + TOTALE -->
+        <div class="w-[42%] flex flex-col gap-2">
+          <div id="keypad-grid" class="flex-1 grid grid-cols-5 grid-rows-4 gap-1.5 bg-slate-900/95 p-1.5 rounded-2xl border border-slate-700/80 shadow-lg"></div>
+
+          <!-- Display Subtotale e Totale Finale -->
+          <div class="bg-gradient-to-r from-black via-neutral-950 to-black border border-amber-500/50 rounded-2xl px-4 py-2 flex flex-col justify-between shadow-lg">
+            <div class="flex justify-between items-center text-xs font-bold text-slate-400">
+              <span>Subtotale: <strong id="subtotal-display" class="text-slate-200 font-mono">€ 0,00</strong></span>
+              <span>IVA inclusa</span>
+            </div>
+            <div class="flex justify-between items-baseline mt-0.5">
+              <span class="text-amber-400 font-black text-lg tracking-wide uppercase">Totale</span>
+              <span id="total-display" class="text-emerald-400 font-mono font-black text-3xl tracking-tight">€ 0,00</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- PARTE INFERIORE: CATEGORIE (Sinistra) + GRIGLIA PRODOTTI (Centro/Destra) -->
+      <div class="flex-1 flex gap-2 min-h-0">
+        <!-- Griglia Categorie (3x4) -->
+        <div id="categories-grid" class="w-[29%] bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 grid grid-cols-3 grid-rows-4 gap-1.5 shadow-lg"></div>
+
+        <!-- Griglia Prodotti (7x4) -->
+        <div id="products-grid" class="flex-1 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 grid grid-cols-7 grid-rows-4 gap-1.5 shadow-lg"></div>
+      </div>
+
+    </div>
+
+    <!-- COLONNA DESTRA: COMANDI PRINCIPALI (3x9) -->
+    <div id="commands-grid" class="w-[22%] bg-slate-900/95 p-1.5 rounded-2xl border border-slate-700/80 grid grid-cols-3 grid-rows-9 gap-1.5 shadow-xl"></div>
+
+  </div>
+
+  <!-- BARRA DI STATO INFERIORE -->
+  <div class="h-8 bg-black border-t border-amber-500/30 px-3 flex items-center justify-between text-xs font-semibold text-slate-300">
+    <div class="flex items-center gap-3">
+      <span class="text-amber-400 font-black">MiMi POS v2.0 DEMO</span>
+      <span class="text-slate-600">|</span>
+      <span>Postazione: <strong class="text-white">SURFACE-01</strong></span>
+      <span class="text-slate-600">|</span>
+      <span>Operatore: <strong id="operator-label" class="text-amber-300">Admin MiMi</strong></span>
+      <span class="text-slate-600">|</span>
+      <span id="clock-display" class="font-mono text-slate-200"></span>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
+        ● ARCHIVIO LOCALE ATTIVO (PRONTO PER CLOUD)
+      </span>
+    </div>
+  </div>
+
+  <!-- MODALE GENERICA -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div id="modal-container" class="bg-slate-900 border border-amber-500/40 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"></div>
+  </div>
+
+  <!-- TOAST NOTIFICA -->
+  <div id="toast" class="hidden fixed bottom-12 left-1/2 -translate-x-1/2 bg-neutral-900 border border-amber-400 text-amber-300 font-bold px-5 py-2.5 rounded-xl shadow-2xl z-50 text-sm"></div>
+
+<script>
+// ==================== DATI INIZIALI & CATALOGO DEMO ====================
+const DEFAULT_CATEGORIES = [
+  { id: 'cat-bar', name: 'BAR & CAFFÈ', color: '#1d4ed8', dept: 'BANCO' },
+  { id: 'cat-past', name: 'PASTICCERIA', color: '#b45309', dept: 'BANCO' },
+  { id: 'cat-piz', name: 'PIZZERIA', color: '#b91c1c', dept: 'PIZZERIA' },
+  { id: 'cat-gast', name: 'GASTRONOMIA', color: '#047857', dept: 'CUCINA' },
+  { id: 'cat-bib', name: 'BIBITE & BIRRE', color: '#0369a1', dept: 'BANCO' },
+  { id: 'cat-aper', name: 'APERITIVI', color: '#6d28d9', dept: 'BANCO' },
+  { id: 'cat-torte', name: 'TORTE & MIGNON', color: '#be185d', dept: 'BANCO' },
+  { id: 'cat-fritti', name: 'FRITTI & SUPPLÌ', color: '#c2410c', dept: 'PIZZERIA' }
+];
+
+const DEFAULT_PRODUCTS = [
+  // BAR
+  { id: 'p1', cat: 'cat-bar', name: 'CAFFÈ ESPRESSO', price: 1.20, color: '#15803d', variants: [{ name: 'Decaffeinato', delta: 0.10 }, { name: 'Corretto', delta: 0.50 }, { name: 'Macchiato Freddo', delta: 0 }] },
+  { id: 'p2', cat: 'cat-bar', name: 'CAPPUCCINO', price: 1.60, color: '#15803d', variants: [{ name: 'Grande', delta: 0.40 }, { name: 'Latte Soia / Avena', delta: 0.30 }, { name: 'Decaffeinato', delta: 0.10 }] },
+  { id: 'p3', cat: 'cat-bar', name: 'GINSENG', price: 1.50, color: '#15803d', variants: [{ name: 'Tazza Grande', delta: 0.30 }] },
+  { id: 'p4', cat: 'cat-bar', name: 'ORZO', price: 1.40, color: '#15803d', variants: [{ name: 'Tazza Grande', delta: 0.30 }] },
+  { id: 'p5', cat: 'cat-bar', name: 'LATTE MACCHIATO', price: 1.80, color: '#15803d', variants: [] },
+  { id: 'p6', cat: 'cat-bar', name: 'SPREMUTA ARANCIA', price: 3.50, color: '#166534', variants: [] },
+  { id: 'p7', cat: 'cat-bar', name: 'TRAMEZZINO', price: 2.80, color: '#166534', variants: [{ name: 'Piastrato', delta: 0 }] },
+  { id: 'p8', cat: 'cat-bar', name: 'PANINO FARCITO', price: 4.50, color: '#166534', variants: [{ name: 'Riscaldato', delta: 0 }, { name: 'Extra Mozzarella', delta: 0.80 }] },
+
+  // PASTICCERIA
+  { id: 'p9', cat: 'cat-past', name: 'CORNETTO', price: 1.50, color: '#92400e', variants: [{ name: 'Vuoto', delta: 0 }, { name: 'Crema Pasticcera', delta: 0 }, { name: 'Cioccolato', delta: 0 }, { name: 'Pistacchio', delta: 0.30 }, { name: 'Vegano / Integrale', delta: 0.20 }] },
+  { id: 'p10', cat: 'cat-past', name: 'PASTA MIGNON', price: 1.30, color: '#92400e', variants: [] },
+  { id: 'p11', cat: 'cat-past', name: 'BIGNÈ CREMA', price: 2.20, color: '#92400e', variants: [] },
+  { id: 'p12', cat: 'cat-past', name: 'CANNOLO SICILIANO', price: 3.00, color: '#92400e', variants: [{ name: 'Granella Pistacchio', delta: 0.30 }] },
+  { id: 'p13', cat: 'cat-past', name: 'MONOPORZIONE', price: 4.50, color: '#78350f', variants: [{ name: 'Tiramisù', delta: 0 }, { name: 'Cheesecake', delta: 0 }, { name: 'Setteveli', delta: 0.50 }] },
+  { id: 'p14', cat: 'cat-past', name: 'BISCOTTI ARTIGIANALI', price: 2.50, color: '#78350f', variants: [] },
+
+  // PIZZERIA
+  { id: 'p15', cat: 'cat-piz', name: 'PIZZA MARGHERITA', price: 7.00, color: '#991b1b', variants: [{ name: 'Senza Mozzarella', delta: 0 }, { name: 'Bufala', delta: 2.00 }, { name: 'Doppia Pasta', delta: 1.00 }, { name: 'Metà e Metà', delta: 1.00 }] },
+  { id: 'p16', cat: 'cat-piz', name: 'PIZZA DIAVOLA', price: 8.50, color: '#991b1b', variants: [{ name: 'Extra Piccante', delta: 0 }] },
+  { id: 'p17', cat: 'cat-piz', name: 'PIZZA CAPRICCIOSA', price: 9.50, color: '#991b1b', variants: [] },
+  { id: 'p18', cat: 'cat-piz', name: 'PIZZA AL TAGLIO', price: 3.50, color: '#b91c1c', variants: [{ name: 'Rossa', delta: -0.50 }, { name: 'Patate e Rosmarino', delta: 0 }, { name: 'Farcita', delta: 1.00 }] },
+  { id: 'p19', cat: 'cat-piz', name: 'PIZZETTA SFOGLIA', price: 2.20, color: '#b91c1c', variants: [] },
+  { id: 'p20', cat: 'cat-piz', name: 'CALZONE FARCITO', price: 8.00, color: '#7f1d1d', variants: [] },
+  { id: 'p21', cat: 'cat-piz', name: 'FOCACCIA ROSMARINO', price: 4.00, color: '#7f1d1d', variants: [{ name: 'Con Crudo', delta: 2.50 }] },
+
+  // GASTRONOMIA
+  { id: 'p22', cat: 'cat-gast', name: 'PRIMO DEL GIORNO', price: 8.50, color: '#065f46', variants: [{ name: 'Porzione Ridotta', delta: -1.50 }] },
+  { id: 'p23', cat: 'cat-gast', name: 'LASAGNA CLASSICA', price: 9.00, color: '#065f46', variants: [] },
+  { id: 'p24', cat: 'cat-gast', name: 'SECONDO DI CARNE', price: 11.00, color: '#047857', variants: [] },
+  { id: 'p25', cat: 'cat-gast', name: 'CONTORNO MISTO', price: 4.50, color: '#047857', variants: [] },
+  { id: 'p26', cat: 'cat-gast', name: 'INSALATONA MIMI', price: 8.00, color: '#059669', variants: [] },
+
+  // BIBITE & BIRRE
+  { id: 'p27', cat: 'cat-bib', name: 'ACQUA 0,5L', price: 1.00, color: '#075985', variants: [{ name: 'Naturale', delta: 0 }, { name: 'Frizzante', delta: 0 }] },
+  { id: 'p28', cat: 'cat-bib', name: 'BIBITA IN LATTINA', price: 2.50, color: '#075985', variants: [{ name: 'Coca-Cola', delta: 0 }, { name: 'Coca Zero', delta: 0 }, { name: 'Fanta', delta: 0 }, { name: 'Sprite', delta: 0 }] },
+  { id: 'p29', cat: 'cat-bib', name: 'BIRRA ARTIGIANALE', price: 5.00, color: '#0369a1', variants: [{ name: 'Piccola 0,2L', delta: -1.50 }, { name: 'Media 0,4L', delta: 0 }] },
+  { id: 'p30', cat: 'cat-bib', name: 'BIRRA IN BOTTIGLIA', price: 3.50, color: '#0369a1', variants: [] },
+
+  // APERITIVI
+  { id: 'p31', cat: 'cat-aper', name: 'APEROL SPRITZ', price: 6.00, color: '#5b21b6', variants: [{ name: 'Con Stuzzichini', delta: 1.50 }] },
+  { id: 'p32', cat: 'cat-aper', name: 'PROSECCO CALICE', price: 4.50, color: '#5b21b6', variants: [] },
+  { id: 'p33', cat: 'cat-aper', name: 'TAGLIERE MIMI', price: 12.00, color: '#4c1d95', variants: [{ name: 'Per 2 Persone', delta: 8.00 }] },
+
+  // TORTE & MIGNON
+  { id: 'p34', cat: 'cat-torte', name: 'TORTA AL KG', price: 24.00, color: '#9d174d', variants: [{ name: 'Scritta Auguri', delta: 2.00 }] },
+  { id: 'p35', cat: 'cat-torte', name: 'VASSOIO MIGNON', price: 14.00, color: '#9d174d', variants: [] },
+
+  // FRITTI & SUPPLÌ
+  { id: 'p36', cat: 'cat-fritti', name: 'SUPPLÌ AL TELEFONO', price: 2.00, color: '#9a3412', variants: [{ name: 'Cacio e Pepe', delta: 0.50 }, { name: 'Amatriciana', delta: 0.50 }] },
+  { id: 'p37', cat: 'cat-fritti', name: 'PATATINE FRITTE', price: 4.00, color: '#9a3412', variants: [{ name: 'Porzione Grande', delta: 1.50 }] },
+  { id: 'p38', cat: 'cat-fritti', name: 'FIORE DI ZUCCA', price: 2.50, color: '#9a3412', variants: [] }
+];
+
+// ==================== STATO APPLICAZIONE (PERSISTENTE SU LOCALSTORAGE) ====================
+let state = {
+  categories: JSON.parse(localStorage.getItem('mimi_categories')) || DEFAULT_CATEGORIES,
+  products: JSON.parse(localStorage.getItem('mimi_products')) || DEFAULT_PRODUCTS,
+  sales: JSON.parse(localStorage.getItem('mimi_sales')) || [],
+  parkedOrders: JSON.parse(localStorage.getItem('mimi_parked')) || [],
+  closures: JSON.parse(localStorage.getItem('mimi_closures')) || [],
+  selectedCatId: 'cat-bar',
+  catPage: 0,
+  prodPage: 0,
+  cart: [],
+  selectedRowId: null,
+  orderType: 'BANCO',
+  tableLabel: '',
+  discountAmount: 0,
+  discountPercent: 0,
+  keypadBuffer: '',
+  pendingOp: null,
+  accumulator: null,
+  operator: 'Admin MiMi'
+};
+
+function saveState() {
+  localStorage.setItem('mimi_categories', JSON.stringify(state.categories));
+  localStorage.setItem('mimi_products', JSON.stringify(state.products));
+  localStorage.setItem('mimi_sales', JSON.stringify(state.sales));
+  localStorage.setItem('mimi_parked', JSON.stringify(state.parkedOrders));
+  localStorage.setItem('mimi_closures', JSON.stringify(state.closures));
+}
+
+function fmtEuro(val) {
+  return val.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+// ==================== CALCOLI CONTO ====================
+function getTotals() {
+  const subtotal = Number(state.cart.reduce((s, i) => s + i.totalLine, 0).toFixed(2));
+  const discount = state.discountPercent > 0
+    ? Number(((subtotal * state.discountPercent) / 100).toFixed(2))
+    : Math.min(subtotal, state.discountAmount);
+  const total = Math.max(0, Number((subtotal - discount).toFixed(2)));
+  return { subtotal, discount, total };
+}
+
+// ==================== RENDER SCHERMATA PRINCIPALE ====================
+function renderAll() {
+  renderCart();
+  renderKeypad();
+  renderCategories();
+  renderProducts();
+  renderCommands();
+}
+
+function renderCart() {
+  const list = document.getElementById('cart-list');
+  const { subtotal, discount, total } = getTotals();
+
+  document.getElementById('subtotal-display').textContent = `€ ${fmtEuro(subtotal)}`;
+  document.getElementById('discount-display').textContent = `€ ${fmtEuro(discount)}`;
+  document.getElementById('total-display').textContent = `€ ${fmtEuro(total)}`;
+
+  const badge = document.getElementById('order-badge');
+  const footerLabel = document.getElementById('footer-order-label');
+  if (state.orderType === 'BANCO') {
+    badge.textContent = 'SCONTRINO BANCO';
+    footerLabel.textContent = 'VENDITA DIRETTA AL BANCO';
+  } else {
+    badge.textContent = `${state.orderType}: ${state.tableLabel}`;
+    footerLabel.textContent = `${state.orderType} ATTIVO — ${state.tableLabel}`;
+  }
+
+  const kpInd = document.getElementById('keypad-indicator');
+  if (state.keypadBuffer) {
+    kpInd.textContent = `Input: ${state.keypadBuffer}`;
+    kpInd.classList.remove('hidden');
+  } else {
+    kpInd.classList.add('hidden');
+  }
+
+  if (state.cart.length === 0) {
+    list.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-slate-500 p-4 text-center">
+      <span class="text-sm font-bold">Nessun articolo nel conto</span>
+      <span class="text-xs text-slate-600 mt-1">Tocca un prodotto in basso per iniziare</span>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = state.cart.map(item => {
+    const selected = item.id === state.selectedRowId;
+    return `
+      <div onclick="selectRow('${item.id}')" class="grid grid-cols-12 items-center px-3 py-2 cursor-pointer transition-colors ${
+        selected ? 'bg-amber-500/25 border-l-4 border-amber-400 text-white font-bold' : 'hover:bg-slate-900 text-slate-200'
+      }">
+        <div class="col-span-2 font-mono text-sm font-black text-amber-300">${item.qty}</div>
+        <div class="col-span-5 pr-1 leading-tight">
+          <div class="text-xs font-extrabold uppercase truncate">${item.name}</div>
+          ${item.variant ? `<div class="text-[11px] text-amber-300/90 truncate">+ ${item.variant}</div>` : ''}
+        </div>
+        <div class="col-span-2 text-right font-mono text-xs text-slate-400">${fmtEuro(item.unitPrice)}</div>
+        <div class="col-span-1 text-right font-mono text-[11px] text-rose-400">${item.discountPct ? item.discountPct + '%' : '-'}</div>
+        <div class="col-span-2 text-right font-mono text-sm font-black text-emerald-400">${fmtEuro(item.totalLine)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderKeypad() {
+  const keys = [
+    { label: '7', fn: "kpDigit('7')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: '8', fn: "kpDigit('8')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: '9', fn: "kpDigit('9')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: '◀', fn: "kpBack()", cls: 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40' },
+    { label: 'C', fn: "kpClear()", cls: 'bg-rose-600/80 hover:bg-rose-600 text-white' },
+
+    { label: '4', fn: "kpDigit('4')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: '5', fn: "kpDigit('5')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: '6', fn: "kpDigit('6')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: '/', fn: "kpOp('/')", cls: 'bg-slate-700/80 hover:bg-slate-700 text-amber-300' },
+    { label: '×', fn: "kpOp('*')", cls: 'bg-slate-700/80 hover:bg-slate-700 text-amber-300' },
+
+    { label: '1', fn: "kpDigit('1')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: '2', fn: "kpDigit('2')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: '3', fn: "kpDigit('3')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: '-', fn: "kpOp('-')", cls: 'bg-slate-700/80 hover:bg-slate-700 text-amber-300' },
+    { label: '+', fn: "kpOp('+')", cls: 'bg-slate-700/80 hover:bg-slate-700 text-amber-300' },
+
+    { label: '0', fn: "kpDigit('0')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: '00', fn: "kpDigit('00')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: ',', fn: "kpDigit('.')", cls: 'bg-slate-800 hover:bg-slate-700 text-white' },
+    { label: '%', fn: "applyGlobalDiscount(true)", cls: 'bg-amber-600/80 hover:bg-amber-600 text-white' },
+    { label: '=', fn: "kpEquals()", cls: 'bg-emerald-600 hover:bg-emerald-500 text-white' }
+  ];
+
+  document.getElementById('keypad-grid').innerHTML = keys.map(k => `
+    <button onclick="${k.fn}" class="${k.cls} rounded-xl font-black text-lg shadow btn-touch flex items-center justify-center transition-colors">
+      ${k.label}
+    </button>
+  `).join('');
+}
+
+function renderCategories() {
+  const pageSize = 11;
+  const totalPages = Math.max(1, Math.ceil(state.categories.length / pageSize));
+  const slice = state.categories.slice(state.catPage * pageSize, (state.catPage + 1) * pageSize);
+
+  let html = '';
+  for (let i = 0; i < pageSize; i++) {
+    const cat = slice[i];
+    if (!cat) {
+      html += `<div class="bg-slate-950/50 rounded-xl border border-slate-800/50"></div>`;
+    } else {
+      const active = cat.id === state.selectedCatId;
+      html += `
+        <button onclick="selectCategory('${cat.id}')" style="background-color: ${cat.color}"
+          class="rounded-xl p-1.5 flex items-center justify-center text-center shadow btn-touch transition-all ${
+            active ? 'ring-2 ring-amber-400 brightness-110 scale-[1.01]' : 'opacity-85 hover:opacity-100'
+          }">
+          <span class="text-white font-black text-[11px] leading-tight uppercase">${cat.name}</span>
+        </button>
+      `;
+    }
+  }
+  html += `
+    <button onclick="nextCatPage(${totalPages})" class="bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-xl font-black text-xl flex items-center justify-center border border-slate-700 btn-touch">
+      ▶
+    </button>
+  `;
+  document.getElementById('categories-grid').innerHTML = html;
+}
+
+function renderProducts() {
+  const pageSize = 27;
+  const filtered = state.products.filter(p => p.cat === state.selectedCatId);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const slice = filtered.slice(state.prodPage * pageSize, (state.prodPage + 1) * pageSize);
+
+  let html = '';
+  for (let i = 0; i < pageSize; i++) {
+    const p = slice[i];
+    if (!p) {
+      html += `<div class="bg-slate-950/50 rounded-xl border border-slate-800/50"></div>`;
+    } else {
+      html += `
+        <button onclick="tapProduct('${p.id}')" style="background-color: ${p.color}"
+          class="rounded-xl p-1.5 flex flex-col items-center justify-between text-center shadow-md hover:brightness-110 btn-touch transition-all border border-white/10">
+          <span class="text-amber-100 font-extrabold text-[11px] leading-tight uppercase line-clamp-2 mt-0.5">${p.name}</span>
+          <span class="bg-black/45 text-white font-mono font-bold text-[11px] px-1.5 py-0.5 rounded-md w-full">€ ${fmtEuro(p.price)}</span>
+        </button>
+      `;
+    }
+  }
+  html += `
+    <button onclick="nextProdPage(${totalPages})" class="bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-xl font-black text-xl flex items-center justify-center border border-slate-700 btn-touch">
+      ▶
+    </button>
+  `;
+  document.getElementById('products-grid').innerHTML = html;
+}
+
+function renderCommands() {
+  const cmds = [
+    { label: 'TOTALE', fn: 'openPaymentModal()', cls: 'bg-emerald-600 hover:bg-emerald-500 text-white font-black' },
+    { label: 'ANNULLA RIGA', fn: 'deleteSelectedRow()', cls: 'bg-rose-700 hover:bg-rose-600 text-white' },
+    { label: 'CANCELLA CONTO', fn: 'clearCart()', cls: 'bg-red-900 hover:bg-red-800 text-white' },
+
+    { label: 'CONTANTI', fn: "quickPay('CONTANTI')", cls: 'bg-emerald-700 hover:bg-emerald-600 text-white' },
+    { label: 'CARTA / POS', fn: "quickPay('CARTA')", cls: 'bg-blue-700 hover:bg-blue-600 text-white' },
+    { label: 'PAGAMENTO MISTO', fn: "openPaymentModal('MISTO')", cls: 'bg-indigo-700 hover:bg-indigo-600 text-white' },
+
+    { label: 'SCONTO €', fn: 'applyGlobalDiscount(false)', cls: 'bg-amber-600 hover:bg-amber-500 text-white' },
+    { label: 'SCONTO %', fn: 'applyGlobalDiscount(true)', cls: 'bg-amber-600 hover:bg-amber-500 text-white' },
+    { label: 'SCONTO RIGA %', fn: 'applyRowDiscount()', cls: 'bg-amber-700 hover:bg-amber-600 text-white' },
+
+    { label: 'SOSPENDI CONTO', fn: 'parkCurrentOrder()', cls: 'bg-orange-600 hover:bg-orange-500 text-white' },
+    { label: `RIPRENDI (${state.parkedOrders.length})`, fn: 'openTablesModal()', cls: state.parkedOrders.length > 0 ? 'bg-amber-400 text-black font-black animate-pulse' : 'bg-slate-800 text-slate-200' },
+    { label: 'TAVOLI & ASPORTO', fn: 'openTablesModal()', cls: 'bg-sky-700 hover:bg-sky-600 text-white' },
+
+    { label: 'INVIA COMANDA', fn: 'sendKitchenOrder()', cls: 'bg-purple-700 hover:bg-purple-600 text-white' },
+    { label: 'STAMPA PRECONTO', fn: 'window.print()', cls: 'bg-slate-800 hover:bg-slate-700 text-slate-200' },
+    { label: 'APRI CASSETTO', fn: "showToast('Impulso apertura cassetto inviato')", cls: 'bg-slate-800 hover:bg-slate-700 text-slate-200' },
+
+    { label: 'QTÀ +1', fn: 'adjustRowQty(1)', cls: 'bg-slate-800 hover:bg-slate-700 text-amber-300' },
+    { label: 'QTÀ -1', fn: 'adjustRowQty(-1)', cls: 'bg-slate-800 hover:bg-slate-700 text-amber-300' },
+    { label: 'STORICO VENDITE', fn: 'openHistoryModal()', cls: 'bg-cyan-800 hover:bg-cyan-700 text-white' },
+
+    { label: 'CHIUSURA CASSA', fn: 'openClosureModal()', cls: 'bg-rose-950 border border-rose-600/60 hover:bg-rose-900 text-rose-200' },
+    { label: 'GESTIONE PRODOTTI', fn: 'openProductsModal()', cls: 'bg-slate-800 hover:bg-slate-700 text-amber-300' },
+    { label: 'CAMBIA OPERATORE', fn: 'switchOperator()', cls: 'bg-slate-800 hover:bg-slate-700 text-slate-200' },
+
+    { label: 'SCHERMO INTERO', fn: 'toggleFullscreen()', cls: 'bg-slate-800 hover:bg-slate-700 text-slate-200' },
+    { label: 'RESET DEMO', fn: 'resetDemoData()', cls: 'bg-slate-800 hover:bg-slate-700 text-slate-400' },
+    { label: 'INFO CLOUD', fn: "showToast('Demo GitHub: dati salvati localmente nel browser')", cls: 'bg-slate-800 hover:bg-slate-700 text-emerald-400' }
+  ];
+
+  document.getElementById('commands-grid').innerHTML = cmds.map(c => `
+    <button onclick="${c.fn}" class="${c.cls} rounded-xl p-1 text-[10px] leading-tight font-bold uppercase shadow btn-touch flex items-center justify-center text-center transition-colors">
+      ${c.label}
+    </button>
+  `).join('');
+}
+
+// ==================== AZIONI TASTIERINO & CONTO ====================
+function kpDigit(d) {
+  if (d === '.' && state.keypadBuffer.includes('.')) return;
+  state.keypadBuffer = (state.keypadBuffer === '0' && d !== '.') ? d : state.keypadBuffer + d;
+  renderCart();
+}
+function kpBack() {
+  state.keypadBuffer = state.keypadBuffer.slice(0, -1);
+  renderCart();
+}
+function kpClear() {
+  state.keypadBuffer = '';
+  state.pendingOp = null;
+  state.accumulator = null;
+  renderCart();
+}
+function kpOp(op) {
+  const val = parseFloat(state.keypadBuffer);
+  if (!isNaN(val)) {
+    state.accumulator = val;
+    state.pendingOp = op;
+    state.keypadBuffer = '';
+    renderCart();
+  }
+}
+function kpEquals() {
+  const cur = parseFloat(state.keypadBuffer);
+  if (state.accumulator !== null && state.pendingOp && !isNaN(cur)) {
+    let res = 0;
+    if (state.pendingOp === '+') res = state.accumulator + cur;
+    if (state.pendingOp === '-') res = state.accumulator - cur;
+    if (state.pendingOp === '*') res = state.accumulator * cur;
+    if (state.pendingOp === '/' && cur !== 0) res = state.accumulator / cur;
+    state.keypadBuffer = Number(res.toFixed(2)).toString();
+    state.accumulator = null;
+    state.pendingOp = null;
+    renderCart();
+    return;
+  }
+  if (!isNaN(cur) && cur > 0 && state.selectedRowId) {
+    state.cart = state.cart.map(i => i.id === state.selectedRowId ? {
+      ...i,
+      qty: cur,
+      totalLine: Number((cur * i.unitPrice * (1 - i.discountPct / 100)).toFixed(2))
+    } : i);
+    state.keypadBuffer = '';
+    renderCart();
+  }
+}
+
+function selectCategory(id) {
+  state.selectedCatId = id;
+  state.prodPage = 0;
+  renderCategories();
+  renderProducts();
+}
+function nextCatPage(tot) { state.catPage = (state.catPage + 1) % tot; renderCategories(); }
+function nextProdPage(tot) { state.prodPage = (state.prodPage + 1) % tot; renderProducts(); }
+
+function tapProduct(prodId) {
+  const prod = state.products.find(p => p.id === prodId);
+  if (!prod) return;
+  const typedQty = parseFloat(state.keypadBuffer);
+  const qty = (!isNaN(typedQty) && typedQty > 0) ? typedQty : 1;
+  state.keypadBuffer = '';
+
+  if (prod.variants && prod.variants.length > 0) {
+    openVariantsModal(prod, qty);
+  } else {
+    addItemToCart(prod, '', 0, qty);
+  }
+}
+
+function addItemToCart(prod, variantName, priceDelta, qty) {
+  const unitPrice = Number((prod.price + priceDelta).toFixed(2));
+  const existing = state.cart.find(i => i.prodId === prod.id && i.variant === variantName && i.discountPct === 0);
+  if (existing) {
+    existing.qty += qty;
+    existing.totalLine = Number((existing.qty * existing.unitPrice).toFixed(2));
+    state.selectedRowId = existing.id;
+  } else {
+    const newId = 'row-' + Date.now() + Math.random().toString(36).slice(2, 6);
+    state.cart.push({
+      id: newId,
+      prodId: prod.id,
+      name: prod.name,
+      variant: variantName,
+      qty,
+      unitPrice,
+      discountPct: 0,
+      totalLine: Number((qty * unitPrice).toFixed(2))
+    });
+    state.selectedRowId = newId;
+  }
+  renderCart();
+}
+
+function selectRow(id) { state.selectedRowId = id; renderCart(); }
+function adjustRowQty(delta) {
+  if (!state.selectedRowId) return;
+  state.cart = state.cart.map(i => {
+    if (i.id !== state.selectedRowId) return i;
+    const nextQty = Math.max(1, i.qty + delta);
+    return { ...i, qty: nextQty, totalLine: Number((nextQty * i.unitPrice * (1 - i.discountPct / 100)).toFixed(2)) };
+  });
+  renderCart();
+}
+function deleteSelectedRow() {
+  if (!state.selectedRowId) return;
+  state.cart = state.cart.filter(i => i.id !== state.selectedRowId);
+  state.selectedRowId = state.cart.length ? state.cart[state.cart.length - 1].id : null;
+  renderCart();
+}
+function clearCart() {
+  state.cart = [];
+  state.selectedRowId = null;
+  state.discountAmount = 0;
+  state.discountPercent = 0;
+  state.orderType = 'BANCO';
+  state.tableLabel = '';
+  kpClear();
+  renderCart();
+}
+
+function applyGlobalDiscount(isPct) {
+  const val = parseFloat(state.keypadBuffer);
+  if (isNaN(val) || val < 0) {
+    showToast('Digita prima il valore dello sconto sul tastierino');
+    return;
+  }
+  if (isPct) {
+    state.discountPercent = Math.min(100, val);
+    state.discountAmount = 0;
+  } else {
+    state.discountAmount = val;
+    state.discountPercent = 0;
+  }
+  state.keypadBuffer = '';
+  renderCart();
+}
+
+function applyRowDiscount() {
+  const val = parseFloat(state.keypadBuffer);
+  if (isNaN(val) || val < 0 || !state.selectedRowId) {
+    showToast('Seleziona una riga e digita la % di sconto');
+    return;
+  }
+  state.cart = state.cart.map(i => i.id === state.selectedRowId ? {
+    ...i,
+    discountPct: Math.min(100, val),
+    totalLine: Number((i.qty * i.unitPrice * (1 - Math.min(100, val) / 100)).toFixed(2))
+  } : i);
+  state.keypadBuffer = '';
+  renderCart();
+}
+
+// ==================== PAGAMENTI & REGISTRAZIONE VENDITA ====================
+function quickPay(method) {
+  if (state.cart.length === 0) return;
+  const { total } = getTotals();
+  completeSale(method, total, method === 'CONTANTI' ? total : 0, method === 'CARTA' ? total : 0, 0);
+}
+
+function completeSale(method, paidAmount, cashPart, cardPart, changeGiven) {
+  const { subtotal, discount, total } = getTotals();
+  const sale = {
+    id: 'S-' + Date.now(),
+    number: state.sales.length + 1,
+    date: new Date().toISOString(),
+    operator: state.operator,
+    orderType: state.orderType,
+    tableLabel: state.tableLabel,
+    items: [...state.cart],
+    subtotal,
+    discount,
+    total,
+    method,
+    cashPart,
+    cardPart,
+    changeGiven
+  };
+  state.sales.push(sale);
+  saveState();
+  closeModal();
+  clearCart();
+  showToast(`Vendita #${sale.number} registrata (€ ${fmtEuro(total)} — ${method})`);
+}
+
+// ==================== MODALI INTERATTIVE ====================
+function openModal(html) {
+  document.getElementById('modal-container').innerHTML = html;
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+}
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.add('hidden');
+}
+
+function openVariantsModal(prod, qty) {
+  const variantsHtml = prod.variants.map((v, idx) => `
+    <button onclick="addItemToCart(state.products.find(x=>x.id==='${prod.id}'), '${v.name}', ${v.delta}, ${qty}); closeModal();"
+      class="bg-slate-800 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-400 p-3.5 rounded-xl text-left btn-touch">
+      <div class="font-bold text-sm text-white">${v.name}</div>
+      <div class="text-xs font-mono text-amber-400 mt-0.5">${v.delta === 0 ? 'Incluso' : (v.delta > 0 ? '+€ ' + fmtEuro(v.delta) : '-€ ' + fmtEuro(Math.abs(v.delta)))}</div>
+    </button>
+  `).join('');
+
+  openModal(`
+    <div class="bg-slate-950 px-5 py-3.5 flex justify-between items-center border-b border-slate-800">
+      <div>
+        <h3 class="font-black text-lg text-amber-400 uppercase">${prod.name}</h3>
+        <p class="text-xs text-slate-400">Seleziona variante (Quantità: ${qty})</p>
+      </div>
+      <button onclick="closeModal()" class="bg-rose-600 px-3.5 py-1.5 rounded-lg font-bold text-xs">CHIUDI</button>
+    </div>
+    <div class="p-5 grid grid-cols-2 sm:grid-cols-3 gap-2.5 overflow-y-auto">
+      <button onclick="addItemToCart(state.products.find(x=>x.id==='${prod.id}'), '', 0, ${qty}); closeModal();"
+        class="bg-emerald-700/40 hover:bg-emerald-600/50 border border-emerald-500 p-3.5 rounded-xl text-left btn-touch">
+        <div class="font-bold text-sm text-white">STANDARD</div>
+        <div class="text-xs font-mono text-emerald-300 mt-0.5">€ ${fmtEuro(prod.price)}</div>
+      </button>
+      ${variantsHtml}
+    </div>
+  `);
+}
+
+function openPaymentModal(defaultMethod = 'CONTANTI') {
+  if (state.cart.length === 0) return;
+  const { total } = getTotals();
+
+  openModal(`
+    <div class="bg-slate-950 px-6 py-4 flex justify-between items-center border-b border-slate-800">
+      <div>
+        <span class="text-xs uppercase font-bold text-slate-400">Totale Conto</span>
+        <div class="text-3xl font-black font-mono text-emerald-400">€ ${fmtEuro(total)}</div>
+      </div>
+      <button onclick="closeModal()" class="bg-rose-600 px-4 py-2 rounded-xl font-bold text-xs">ANNULLA</button>
+    </div>
+    <div class="p-6 space-y-5">
+      <div class="grid grid-cols-3 gap-2.5">
+        <button onclick="setPayTab('CONTANTI', ${total})" id="tab-CONTANTI" class="py-3.5 rounded-xl font-black text-sm border-2 bg-emerald-600 border-amber-300">CONTANTI</button>
+        <button onclick="setPayTab('CARTA', ${total})" id="tab-CARTA" class="py-3.5 rounded-xl font-black text-sm border-2 bg-slate-800 border-slate-700">CARTA / BANCOMAT</button>
+        <button onclick="setPayTab('MISTO', ${total})" id="tab-MISTO" class="py-3.5 rounded-xl font-black text-sm border-2 bg-slate-800 border-slate-700">PAGAMENTO MISTO</button>
+      </div>
+      <div id="pay-body"></div>
+    </div>
+  `);
+  setPayTab(defaultMethod, total);
+}
+
+function setPayTab(method, total) {
+  ['CONTANTI', 'CARTA', 'MISTO'].forEach(m => {
+    const el = document.getElementById('tab-' + m);
+    if (el) el.className = m === method
+      ? 'py-3.5 rounded-xl font-black text-sm border-2 bg-emerald-600 border-amber-300 text-white'
+      : 'py-3.5 rounded-xl font-black text-sm border-2 bg-slate-800 border-slate-700 text-slate-300';
+  });
+
+  const body = document.getElementById('pay-body');
+  if (method === 'CONTANTI') {
+    body.innerHTML = `
+      <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <label class="text-sm font-bold text-slate-300">Contanti ricevuti (€):</label>
+          <input id="cash-in" type="number" step="0.50" value="${total.toFixed(2)}" oninput="calcChange(${total})"
+            class="bg-black border border-amber-400/50 rounded-xl px-4 py-2 text-2xl font-mono font-black text-amber-300 w-40 text-right" />
+        </div>
+        <div class="grid grid-cols-5 gap-2">
+          ${[5, 10, 20, 50, 100].map(b => `<button onclick="document.getElementById('cash-in').value=${b}; calcChange(${total})" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg font-black">€ ${b}</button>`).join('')}
+        </div>
+        <div class="flex justify-between items-center pt-2 border-t border-slate-800">
+          <span class="font-bold text-amber-300">RESTO DA DARE:</span>
+          <span id="change-out" class="text-2xl font-black font-mono text-amber-400">€ 0,00</span>
+        </div>
+      </div>
+      <button onclick="confirmCashPay(${total})" class="w-full mt-4 bg-emerald-600 hover:bg-emerald-500 py-4 rounded-xl font-black text-lg shadow-lg">
+        CONFERMA INCASSO CONTANTI
+      </button>
+    `;
+  } else if (method === 'CARTA') {
+    body.innerHTML = `
+      <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 text-center space-y-2">
+        <div class="text-sm text-slate-300">Pagamento elettronico POS</div>
+        <div class="text-3xl font-black font-mono text-sky-400">€ ${fmtEuro(total)}</div>
+      </div>
+      <button onclick="completeSale('CARTA', ${total}, 0, ${total}, 0)" class="w-full mt-4 bg-blue-600 hover:bg-blue-500 py-4 rounded-xl font-black text-lg shadow-lg">
+        CONFERMA PAGAMENTO CARTA
+      </button>
+    `;
+  } else {
+    body.innerHTML = `
+      <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 grid grid-cols-2 gap-4">
+        <div>
+          <label class="text-xs font-bold text-slate-400">Quota Contanti (€)</label>
+          <input id="mix-cash" type="number" step="0.50" value="0" oninput="updateMix(${total})" class="w-full mt-1 bg-black border border-slate-700 rounded-xl px-3 py-2 text-xl font-mono font-bold text-white" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-400">Quota Carta / POS (€)</label>
+          <input id="mix-card" type="number" step="0.50" value="${total.toFixed(2)}" class="w-full mt-1 bg-black border border-slate-700 rounded-xl px-3 py-2 text-xl font-mono font-bold text-emerald-400" />
+        </div>
+      </div>
+      <button onclick="confirmMixPay(${total})" class="w-full mt-4 bg-indigo-600 hover:bg-indigo-500 py-4 rounded-xl font-black text-lg shadow-lg">
+        CONFERMA PAGAMENTO MISTO
+      </button>
+    `;
+  }
+}
+
+function calcChange(total) {
+  const recv = parseFloat(document.getElementById('cash-in').value) || 0;
+  const ch = Math.max(0, recv - total);
+  document.getElementById('change-out').textContent = `€ ${fmtEuro(ch)}`;
+}
+function confirmCashPay(total) {
+  const recv = parseFloat(document.getElementById('cash-in').value) || total;
+  completeSale('CONTANTI', recv, total, 0, Math.max(0, recv - total));
+}
+function updateMix(total) {
+  const c = parseFloat(document.getElementById('mix-cash').value) || 0;
+  document.getElementById('mix-card').value = Math.max(0, total - c).toFixed(2);
+}
+function confirmMixPay(total) {
+  const c = parseFloat(document.getElementById('mix-cash').value) || 0;
+  const k = parseFloat(document.getElementById('mix-card').value) || 0;
+  completeSale('MISTO', total, c, k, 0);
+}
+
+// ==================== TAVOLI, ASPORTO & CONTI SOSPESI ====================
+function parkCurrentOrder() {
+  if (state.cart.length === 0) { showToast('Il conto corrente è vuoto'); return; }
+  const label = state.tableLabel || `Sospeso #${state.parkedOrders.length + 1}`;
+  state.parkedOrders.push({
+    id: 'P-' + Date.now(),
+    label,
+    orderType: state.orderType === 'BANCO' ? 'TAVOLO' : state.orderType,
+    items: [...state.cart],
+    discountAmount: state.discountAmount,
+    discountPercent: state.discountPercent,
+    openedAt: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+  });
+  saveState();
+  clearCart();
+  renderCommands();
+  showToast(`Conto "${label}" parcheggiato`);
+}
+
+function openTablesModal() {
+  const tables = Array.from({ length: 12 }, (_, i) => `Tavolo ${i + 1}`);
+  const parkedHtml = state.parkedOrders.length === 0
+    ? `<div class="text-xs text-slate-500 py-6 text-center">Nessun conto sospeso</div>`
+    : state.parkedOrders.map(o => {
+        const tot = o.items.reduce((s, i) => s + i.totalLine, 0);
+        return `
+          <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl flex justify-between items-center">
+            <div>
+              <div class="font-black text-amber-400 text-sm">${o.label}</div>
+              <div class="text-xs text-slate-400">${o.items.length} articoli • Ore ${o.openedAt}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono font-bold text-emerald-400 mr-2">€ ${fmtEuro(tot)}</span>
+              <button onclick="resumeOrder('${o.id}')" class="bg-emerald-600 px-3 py-1.5 rounded-lg font-bold text-xs">RIPRENDI</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+  openModal(`
+    <div class="bg-slate-950 px-5 py-3.5 flex justify-between items-center border-b border-slate-800">
+      <h3 class="font-black text-amber-400 uppercase">Tavoli, Asporto & Conti Sospesi</h3>
+      <button onclick="closeModal()" class="bg-rose-600 px-3.5 py-1.5 rounded-lg font-bold text-xs">CHIUDI</button>
+    </div>
+    <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-5 overflow-y-auto">
+      <div class="space-y-3">
+        <div class="flex gap-2">
+          <button onclick="setOrderDest('BANCO','')" class="flex-1 bg-slate-800 hover:bg-slate-700 py-2.5 rounded-xl font-bold text-xs">BANCO</button>
+          <button onclick="const n=prompt('Nome cliente asporto:')||'Asporto'; setOrderDest('ASPORTO',n)" class="flex-1 bg-amber-600 hover:bg-amber-500 py-2.5 rounded-xl font-bold text-xs">NUOVO ASPORTO</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          ${tables.map(t => {
+            const occ = state.parkedOrders.find(o => o.label === t);
+            return `<button onclick="${occ ? `resumeOrder('${occ.id}')` : `setOrderDest('TAVOLO','${t}')`}"
+              class="p-3 rounded-xl font-bold text-xs border ${occ ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-200'}">
+              ${t} ${occ ? '●' : ''}
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="space-y-2">
+        <div class="text-xs font-bold uppercase text-slate-400">Conti Sospesi (${state.parkedOrders.length})</div>
+        ${parkedHtml}
+      </div>
+    </div>
+  `);
+}
+
+function setOrderDest(type, label) {
+  state.orderType = type;
+  state.tableLabel = label;
+  closeModal();
+  renderCart();
+}
+
+function resumeOrder(id) {
+  const idx = state.parkedOrders.findIndex(o => o.id === id);
+  if (idx === -1) return;
+  const ord = state.parkedOrders[idx];
+  state.parkedOrders.splice(idx, 1);
+  state.cart = ord.items;
+  state.orderType = ord.orderType;
+  state.tableLabel = ord.label;
+  state.discountAmount = ord.discountAmount;
+  state.discountPercent = ord.discountPercent;
+  saveState();
+  closeModal();
+  renderAll();
+}
+
+function sendKitchenOrder() {
+  if (state.cart.length === 0) return;
+  showToast(`Comanda inviata a BANCO / PIZZERIA / CUCINA (${state.tableLabel || 'Banco'})`);
+}
+
+// ==================== STORICO, CHIUSURA & GESTIONE PRODOTTI ====================
+function openHistoryModal() {
+  const totalRev = state.sales.reduce((s, x) => s + x.total, 0);
+  const cashRev = state.sales.reduce((s, x) => s + x.cashPart, 0);
+  const cardRev = state.sales.reduce((s, x) => s + x.cardPart, 0);
+
+  openModal(`
+    <div class="bg-slate-950 px-5 py-3.5 flex justify-between items-center border-b border-slate-800">
+      <h3 class="font-black text-amber-400 uppercase">Storico Vendite & Statistiche Demo</h3>
+      <button onclick="closeModal()" class="bg-rose-600 px-3.5 py-1.5 rounded-lg font-bold text-xs">CHIUDI</button>
+    </div>
+    <div class="p-5 space-y-4 overflow-y-auto">
+      <div class="grid grid-cols-4 gap-3">
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div class="text-[11px] text-slate-400">INCASSO TOTALE</div>
+          <div class="text-xl font-black font-mono text-emerald-400">€ ${fmtEuro(totalRev)}</div>
+        </div>
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div class="text-[11px] text-slate-400">CONTANTI</div>
+          <div class="text-xl font-black font-mono text-white">€ ${fmtEuro(cashRev)}</div>
+        </div>
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div class="text-[11px] text-slate-400">CARTA / POS</div>
+          <div class="text-xl font-black font-mono text-sky-400">€ ${fmtEuro(cardRev)}</div>
+        </div>
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div class="text-[11px] text-slate-400">SCONTRINI</div>
+          <div class="text-xl font-black font-mono text-amber-400">${state.sales.length}</div>
+        </div>
+      </div>
+      <div class="bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-900 text-slate-400">
+            <tr><th class="p-2.5">#</th><th>Ora</th><th>Tipo</th><th>Metodo</th><th class="text-right p-2.5">Totale</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800">
+            ${state.sales.slice().reverse().map(s => `
+              <tr>
+                <td class="p-2.5 font-mono">${s.number}</td>
+                <td>${new Date(s.date).toLocaleTimeString('it-IT')}</td>
+                <td>${s.orderType} ${s.tableLabel || ''}</td>
+                <td>${s.method}</td>
+                <td class="p-2.5 text-right font-mono font-bold text-emerald-400">€ ${fmtEuro(s.total)}</td>
+              </tr>
+            `).join('') || '<tr><td colspan="5" class="p-6 text-center text-slate-500">Nessuna vendita registrata</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `);
+}
+
+function openClosureModal() {
+  const totalRev = state.sales.reduce((s, x) => s + x.total, 0);
+  openModal(`
+    <div class="bg-slate-950 px-5 py-3.5 flex justify-between items-center border-b border-slate-800">
+      <h3 class="font-black text-amber-400 uppercase">Chiusura Giornaliera di Cassa</h3>
+      <button onclick="closeModal()" class="bg-rose-600 px-3.5 py-1.5 rounded-lg font-bold text-xs">CHIUDI</button>
+    </div>
+    <div class="p-6 space-y-4">
+      <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 flex justify-between items-center">
+        <span class="font-bold text-slate-300">Totale Corrispettivi Turno:</span>
+        <span class="text-2xl font-black font-mono text-emerald-400">€ ${fmtEuro(totalRev)}</span>
+      </div>
+      <button onclick="state.closures.push({date:new Date().toISOString(),total:${totalRev}}); saveState(); closeModal(); showToast('Chiusura di cassa archiviata!');"
+        class="w-full bg-rose-700 hover:bg-rose-600 py-3.5 rounded-xl font-black text-base">
+        CONFERMA E ARCHIVIA CHIUSURA CASSA
+      </button>
+    </div>
+  `);
+}
+
+function openProductsModal() {
+  openModal(`
+    <div class="bg-slate-950 px-5 py-3.5 flex justify-between items-center border-b border-slate-800">
+      <h3 class="font-black text-amber-400 uppercase">Gestione Rapida Prodotti & Prezzi</h3>
+      <button onclick="closeModal()" class="bg-rose-600 px-3.5 py-1.5 rounded-lg font-bold text-xs">CHIUDI</button>
+    </div>
+    <div class="p-5 space-y-4 overflow-y-auto">
+      <div class="grid grid-cols-4 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
+        <input id="new-p-name" placeholder="Nome prodotto" class="bg-black border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+        <input id="new-p-price" type="number" step="0.10" placeholder="Prezzo €" class="bg-black border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+        <select id="new-p-cat" class="bg-black border border-slate-700 rounded-lg px-2 py-2 text-xs text-white">
+          ${state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
+        </select>
+        <button onclick="addNewProduct()" class="bg-emerald-600 hover:bg-emerald-500 rounded-lg font-black text-xs">+ AGGIUNGI</button>
+      </div>
+      <div class="space-y-1.5 max-h-80 overflow-y-auto">
+        ${state.products.map(p => `
+          <div class="bg-slate-950 px-3 py-2 rounded-lg border border-slate-800 flex justify-between items-center text-xs">
+            <span class="font-bold">${p.name}</span>
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-emerald-400 font-bold">€ ${fmtEuro(p.price)}</span>
+              <button onclick="editProductPrice('${p.id}')" class="bg-slate-800 px-2.5 py-1 rounded text-amber-300 font-bold">Prezzo</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `);
+}
+
+function addNewProduct() {
+  const name = document.getElementById('new-p-name').value.trim().toUpperCase();
+  const price = parseFloat(document.getElementById('new-p-price').value);
+  const cat = document.getElementById('new-p-cat').value;
+  if (!name || isNaN(price)) return;
+  state.products.push({ id: 'p-' + Date.now(), cat, name, price, color: '#15803d', variants: [] });
+  saveState();
+  renderProducts();
+  openProductsModal();
+  showToast(`Prodotto "${name}" aggiunto alla griglia`);
+}
+
+function editProductPrice(id) {
+  const p = state.products.find(x => x.id === id);
+  if (!p) return;
+  const val = parseFloat(prompt(`Nuovo prezzo per ${p.name}:`, p.price));
+  if (!isNaN(val) && val >= 0) {
+    p.price = val;
+    saveState();
+    renderProducts();
+    openProductsModal();
+  }
+}
+
+function switchOperator() {
+  const ops = ['Admin MiMi', 'Cassiere 1', 'Responsabile Banco'];
+  const next = ops[(ops.indexOf(state.operator) + 1) % ops.length];
+  state.operator = next;
+  document.getElementById('operator-label').textContent = next;
+  showToast(`Operatore attivo: ${next}`);
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  else document.exitFullscreen().catch(() => {});
+}
+
+function resetDemoData() {
+  if (!confirm('Vuoi ripristinare i dati iniziali della demo?')) return;
+  localStorage.clear();
+  location.reload();
+}
+
+// Orologio in tempo reale
+setInterval(() => {
+  document.getElementById('clock-display').textContent = new Date().toLocaleString('it-IT');
+}, 1000);
+document.getElementById('clock-display').textContent = new Date().toLocaleString('it-IT');
+
+// Avvio iniziale
+renderAll();
+</script>
+</body>
+</html>
